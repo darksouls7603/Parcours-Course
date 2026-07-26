@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Générateur de parcours</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#0c1210">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<style>
+  :root{
+    --bg: #0c1210;
+    --surface: #141c19;
+    --surface-2: #1b2622;
+    --line: #2a3733;
+    --text: #e9ede8;
+    --text-dim: #8fa199;
+    --accent: #ff7a45;
+    --accent-dim: #7a3d24;
+    --data: #f2b84b;
+    --error: #e2584a;
+    --radius: 3px;
+  }
+  *{ box-sizing: border-box; }
+  html, body{
+    margin:0; padding:0; height:100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+  #app{
+    display:flex;
+    flex-direction:column;
+    height:100vh;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  header{
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink:0;
+  }
+  header .eyebrow{
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin: 0 0 4px;
+  }
+  header h1{
+    margin:0;
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  header p{
+    margin: 6px 0 0;
+    font-size: 13px;
+    color: var(--text-dim);
+    max-width: 60ch;
+  }
+  .layout{
+    flex:1;
+    display:flex;
+    min-height:0;
+  }
+  .panel{
+    width: 300px;
+    flex-shrink:0;
+    padding: 16px;
+    border-right: 1px solid var(--line);
+    overflow-y:auto;
+    display:flex;
+    flex-direction:column;
+    gap: 16px;
+  }
+  .field label{
+    display:block;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+  }
+  .field input[type="number"],
+  .field input[type="password"],
+  .field select{
+    width:100%;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 9px 10px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    font-family: inherit;
+  }
+  .field input:focus, .field select:focus{
+    outline: none;
+    border-color: var(--accent);
+  }
+  .hint{
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 5px;
+    line-height:1.4;
+  }
+  .hint a{ color: var(--data); }
+  button{
+    font-family: inherit;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 11px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    cursor:pointer;
+  }
+  button:hover:not(:disabled){ border-color: var(--accent); }
+  button:disabled{ opacity: 0.4; cursor:not-allowed; }
+  button.primary{
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #1a0f08;
+  }
+  button.primary:hover:not(:disabled){ background: #ff8f63; }
+  .btn-row{ display:flex; gap:8px; }
+  .btn-row button{ flex:1; }
+  #map{ flex:1; }
+  .readout{
+    padding: 16px;
+    border-top: 1px solid var(--line);
+    display:flex;
+    gap: 28px;
+    flex-shrink:0;
+  }
+  .stat .value{
+    font-family: ui-monospace, "SF Mono", Consolas, monospace;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--data);
+    line-height:1;
+  }
+  .stat .label{
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-dim);
+    margin-top: 4px;
+  }
+  .status{
+    font-size: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+    display:none;
+  }
+  .status.show{ display:block; }
+  .status.error{ background: rgba(226,88,74,0.12); color: var(--error); border: 1px solid rgba(226,88,74,0.3); }
+  .status.info{ background: rgba(242,184,75,0.1); color: var(--data); border: 1px solid rgba(242,184,75,0.25); }
+  .marker-hint{
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.5;
+  }
+  @media (max-width: 720px){
+    .layout{ flex-direction: column; }
+    .panel{ width: auto; border-right:none; border-bottom: 1px solid var(--line); max-height: 46vh; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <p class="eyebrow">Course à pied · Parcours en boucle</p>
+    <h1>Générateur de parcours</h1>
+    <p>Choisis un point de départ sur la carte, une distance, et génère une boucle exportable en GPX pour ta montre.</p>
+  </header>
+
+  <div class="layout">
+    <div class="panel">
+      <div class="field">
+        <label>Clé API OpenRouteService</label>
+        <input type="password" id="apiKey" placeholder="Colle ta clé ici">
+        <p class="hint">Gratuite sur <a href="https://openrouteservice.org/dev/#/signup" target="_blank">openrouteservice.org</a> (compte → dashboard → clé API). Sauvegardée uniquement sur cet appareil, jamais envoyée ailleurs qu'à OpenRouteService.</p>
+      </div>
+
+      <div class="field">
+        <label>Point de départ</label>
+        <div class="btn-row">
+          <button id="locateBtn">📍 Ma position</button>
+        </div>
+        <p class="marker-hint">Ou clique / fais glisser le repère directement sur la carte.</p>
+      </div>
+
+      <div class="field">
+        <label>Distance souhaitée (km)</label>
+        <input type="number" id="distance" value="5" min="1" max="42" step="0.5">
+      </div>
+
+      <div class="field">
+        <label>Activité</label>
+        <select id="profile">
+          <option value="foot-walking">Course à pied</option>
+          <option value="foot-hiking">Trail / chemins</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button class="primary" id="generateBtn">Générer</button>
+      </div>
+      <div class="btn-row">
+        <button id="regenerateBtn" disabled>Régénérer</button>
+        <button id="downloadBtn" disabled>Télécharger GPX</button>
+      </div>
+
+      <div class="status" id="status"></div>
+    </div>
+
+    <div id="map"></div>
+  </div>
+
+  <div class="readout">
+    <div class="stat">
+      <div class="value" id="statDistance">—</div>
+      <div class="label">Distance réelle</div>
+    </div>
+    <div class="stat">
+      <div class="value" id="statDuration">—</div>
+      <div class="label">Durée estimée</div>
+    </div>
+  </div>
+</div>
+
+<script>
+  const DEFAULT_LAT = 45.1885, DEFAULT_LON = 5.7245; // Grenoble
+
+  const savedKey = localStorage.getItem('ors_api_key');
+  if (savedKey) document.getElementById('apiKey').value = savedKey;
+
+  const map = L.map('map', { zoomControl: true }).setView([DEFAULT_LAT, DEFAULT_LON], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
+  }).addTo(map);
+
+  const startIcon = L.divIcon({
+    className: '',
+    html: '<div style="width:16px;height:16px;border-radius:50%;background:#ff7a45;border:2px solid #0c1210;box-shadow:0 0 0 2px #ff7a45;"></div>',
+    iconSize: [16,16],
+    iconAnchor: [8,8]
+  });
+
+  let startMarker = L.marker([DEFAULT_LAT, DEFAULT_LON], { draggable: true, icon: startIcon }).addTo(map);
+  let routeLayer = null;
+  let lastRouteCoords = null;
+
+  map.on('click', (e) => {
+    startMarker.setLatLng(e.latlng);
+    clearRoute();
+  });
+  startMarker.on('dragend', clearRoute);
+
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    if (!navigator.geolocation) {
+      showStatus('La géolocalisation n\'est pas disponible sur cet appareil.', 'error');
+      return;
+    }
+    showStatus('Recherche de ta position…', 'info');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const latlng = [pos.coords.latitude, pos.coords.longitude];
+        startMarker.setLatLng(latlng);
+        map.setView(latlng, 14);
+        clearRoute();
+        hideStatus();
+      },
+      () => showStatus('Position refusée ou indisponible. Place le repère manuellement sur la carte.', 'error')
+    );
+  });
+
+  function clearRoute(){
+    if (routeLayer) { map.removeLayer(routeLayer); routeLayer = null; }
+    lastRouteCoords = null;
+    document.getElementById('regenerateBtn').disabled = true;
+    document.getElementById('downloadBtn').disabled = true;
+    document.getElementById('statDistance').textContent = '—';
+    document.getElementById('statDuration').textContent = '—';
+  }
+
+  function showStatus(msg, type){
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status show ' + type;
+  }
+  function hideStatus(){
+    const el = document.getElementById('status');
+    el.className = 'status';
+  }
+
+  async function generateRoute(){
+    const apiKey = document.getElementById('apiKey').value.trim();
+    const distanceKm = parseFloat(document.getElementById('distance').value);
+    const profile = document.getElementById('profile').value;
+
+    if (!apiKey) {
+      showStatus('Il manque ta clé API OpenRouteService pour générer un parcours.', 'error');
+      return;
+    }
+    if (!distanceKm || distanceKm <= 0) {
+      showStatus('Indique une distance valide.', 'error');
+      return;
+    }
+
+    const generateBtn = document.getElementById('generateBtn');
+    const regenerateBtn = document.getElementById('regenerateBtn');
+    generateBtn.disabled = true;
+    regenerateBtn.disabled = true;
+    generateBtn.textContent = 'Génération…';
+    hideStatus();
+
+    const latlng = startMarker.getLatLng();
+    const seed = Math.floor(Math.random() * 100000);
+
+    const body = {
+      coordinates: [[latlng.lng, latlng.lat]],
+      options: {
+        round_trip: {
+          length: Math.round(distanceKm * 1000),
+          points: 3,
+          seed: seed
+        }
+      },
+      instructions: false
+    };
+
+    try {
+      const res = await fetch(`https://api.openrouteservice.org/v2/directions/${profile}/geojson`, {
+        method: 'POST',
+        headers: {
+          'Authorization': apiKey,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(body)
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        const msg = (data && data.error && data.error.message) ? data.error.message : 'Requête refusée par OpenRouteService.';
+        throw new Error(msg);
+      }
+
+      const feature = data.features && data.features[0];
+      if (!feature) throw new Error('Aucun parcours trouvé pour ce point et cette distance.');
+
+      const coords = feature.geometry.coordinates; // [lon, lat]
+      const summary = feature.properties.summary;
+
+      if (routeLayer) map.removeLayer(routeLayer);
+      const latlngs = coords.map(c => [c[1], c[0]]);
+      routeLayer = L.polyline(latlngs, { color: '#ff7a45', weight: 4 }).addTo(map);
+      map.fitBounds(routeLayer.getBounds(), { padding: [30,30] });
+
+      lastRouteCoords = coords;
+
+      document.getElementById('statDistance').textContent = (summary.distance/1000).toFixed(2) + ' km';
+      const mins = Math.round(summary.duration/60);
+      document.getElementById('statDuration').textContent = mins + ' min';
+
+      regenerateBtn.disabled = false;
+      document.getElementById('downloadBtn').disabled = false;
+
+    } catch (err) {
+      showStatus('Échec : ' + err.message + ' — essaie une autre distance ou un autre point de départ.', 'error');
+      clearRoute();
+    } finally {
+      generateBtn.disabled = false;
+      generateBtn.textContent = 'Générer';
+    }
+  }
+
+  function downloadGPX(){
+    if (!lastRouteCoords) return;
+    const now = new Date().toISOString();
+    let gpx = `<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="generateur-parcours" xmlns="http://www.topografix.com/GPX/1/1">
+  <metadata><time>${now}</time></metadata>
+  <trk>
+    <name>Parcours course a pied</name>
+    <trkseg>
+`;
+    lastRouteCoords.forEach(c => {
+      gpx += `      <trkpt lat="${c[1]}" lon="${c[0]}"></trkpt>\n`;
+    });
+    gpx += `    </trkseg>
+  </trk>
+</gpx>`;
+
+    const blob = new Blob([gpx], { type: 'application/gpx+xml' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'parcours-' + Date.now() + '.gpx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  document.getElementById('apiKey').addEventListener('change', (e) => {
+    const val = e.target.value.trim();
+    if (val) localStorage.setItem('ors_api_key', val);
+    else localStorage.removeItem('ors_api_key');
+  });
+
+  document.getElementById('generateBtn').addEventListener('click', generateRoute);
+  document.getElementById('regenerateBtn').addEventListener('click', generateRoute);
+  document.getElementById('downloadBtn').addEventListener('click', downloadGPX);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('service-worker.js').catch(() => {});
+    });
+  }
+</script>
+</body>
+</html>
