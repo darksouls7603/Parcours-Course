@@ -130,12 +130,16 @@ const e=c.map(p=>p[2]||0),s=e.map((_,i)=>{let a=0,n=0;for(let j=Math.max(0,i-3);
 let up=0,dn=0,r=s[0];for(const v of s){if(v-r>=3){up+=v-r;r=v}else if(r-v>=3){dn+=r-v;r=v}}
 return{d,ds,s,up,dn}}
 async function ors(pts,opt={},full=true){const o={...opt};if(full&&$('steps').checked)o.avoid_features=['steps'];
-const r=await fetch(`https://api.openrouteservice.org/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
-body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),elevation:full,instructions:false,options:o})});
-const d=await r.json().catch(()=>({}));
-if(!r.ok){if(full&&![401,403,429].includes(r.status))return ors(pts,opt,false);
-throw new Error((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status)}
+let r=null,d={};
+try{r=await fetch(`https://api.openrouteservice.org/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
+body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null}
+if(!r||!r.ok){if(full&&(!r||![401,403,429].includes(r.status)))return ors(pts,opt,false);
+throw new Error(r?((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status):'connexion refusée par OpenRouteService (clé invalide ou quota dépassé ?)')}
 return d.features[0].geometry.coordinates}
+async function addEle(c){try{const n=Math.min(100,c.length),ds=stats(c).ds,ix=[...Array(n)].map((_,i)=>Math.round(i*(c.length-1)/(n-1)));
+const u=`https://api.open-meteo.com/v1/elevation?latitude=${ix.map(i=>c[i][1].toFixed(5)).join()}&longitude=${ix.map(i=>c[i][0].toFixed(5)).join()}`;
+const e=(await(await fetch(u)).json()).elevation;if(!e||e.length!==n)return c;
+return c.map((p,i)=>{let k=0;while(k<n-2&&ix[k+1]<i)k++;const a=ix[k],b=ix[k+1],t=ds[b]>ds[a]?(ds[i]-ds[a])/(ds[b]-ds[a]):0;return[p[0],p[1],e[k]+(e[k+1]-e[k])*t]})}catch(x){return c}}
 async function loop(){const t=T()*1000,seed=Math.floor(Math.random()*1e5);let L0=t,best=null;
 for(let i=0;i<3;i++){const c=await ors([start],{round_trip:{length:Math.round(L0),points:3,seed}}),d=stats(c).d,e=Math.abs(d-t);
 if(!best||e<best.e)best={c,e};if(e<t*.03)break;L0*=t/d}return best.c}
@@ -162,7 +166,7 @@ if(innerWidth<=760)$('panel').classList.remove('open')}
 $('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(!$('key').value.trim()){$('set').open=true;return toast('Ajoute ta clé OpenRouteService dans les réglages')}
 if(mode==='loop'||(mode==='ab'&&$('aim').checked)){if(!(T()>0&&T()<=100))return toast('Distance invalide (0 à 100 km)')}
 $('go').disabled=true;$('go').textContent='Calcul…';
-try{show(await(mode==='loop'?loop():mode==='ab'?ab():ors(vias)))}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
+try{const c=await(mode==='loop'?loop():mode==='ab'?ab():ors(vias));show(await addEle(c))}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
 $('go').textContent='Générer';sync(true)};
 function gpx(){const s=stats(coords),f=coords[0],l=coords[coords.length-1];
 return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Parcours" xmlns="http://www.topografix.com/GPX/1/1">\n<wpt lat="${f[1]}" lon="${f[0]}"><name>Départ</name></wpt>\n<wpt lat="${l[1]}" lon="${l[0]}"><name>Arrivée</name></wpt>\n<trk><name>Parcours ${(s.d/1000).toFixed(1)} km</name><trkseg>\n`+
