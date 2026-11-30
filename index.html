@@ -41,7 +41,7 @@ label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em
 .chk{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);margin:0}
 #hint{margin:0;color:var(--dim);font-size:12px}
 details{border-top:1px solid var(--ln);padding-top:10px}summary{cursor:pointer;color:var(--dim);font-weight:600;margin-bottom:10px}
-details>*+*{margin-top:10px}.note{font-size:11px;color:var(--dim)}.note a{color:var(--da)}
+details>*+*{margin-top:10px}.dg{white-space:pre-wrap;font-size:11px;color:var(--dim);background:var(--s2);padding:8px;border-radius:8px;margin:0}.note{font-size:11px;color:var(--dim)}.note a{color:var(--da)}
 .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#0c1210;border:3px solid #fff;box-shadow:0 2px 8px #0008}
 .pin.s{background:var(--ok)}.pin.e{background:#ff5d5d}.pin.v{background:var(--da)}
 #toast{position:fixed;z-index:900;left:50%;top:18px;transform:translate(-50%,-90px);background:#000d;border:1px solid var(--ln);padding:10px 16px;border-radius:12px;transition:.25s;max-width:90vw;text-align:center}
@@ -68,11 +68,13 @@ details>*+*{margin-top:10px}.note{font-size:11px;color:var(--dim)}.note a{color:
 </div>
 <label class="chk" data-m="ab"><input type="checkbox" id="aim"> Allonger le trajet pour viser cette distance</label>
 <div class="row"><button id="clr">Effacer le tracé et les points</button></div>
-<details id="set"><summary>Réglages</summary>
+<details id="set"><summary>Réglages · v3</summary>
 <div><label>Type de chemin</label><select id="prof"><option value="foot-walking">Route et chemins</option><option value="foot-hiking">Trail / sentiers</option></select></div>
 <label class="chk"><input type="checkbox" id="steps" checked> Éviter les escaliers</label>
 <div><label>Clé API OpenRouteService</label><input type="text" id="key" placeholder="Colle ta clé ici" autocomplete="off"></div>
+<button id="test">Tester la connexion</button><pre id="diag" class="note" style="white-space:pre-wrap;margin:0"></pre>
 <p class="note">Clé gratuite sur <a href="https://openrouteservice.org/dev/#/signup" target="_blank">openrouteservice.org</a>, gardée sur cet appareil. Dénivelé issu de modèles d'altitude : ordre de grandeur à ±10-15 %, ta montre mesurera le réel.</p>
+<button id="diag">Diagnostic de connexion</button><pre class="dg" id="dg"></pre>
 </details>
 </aside>
 <script>
@@ -130,11 +132,11 @@ const e=c.map(p=>p[2]||0),s=e.map((_,i)=>{let a=0,n=0;for(let j=Math.max(0,i-3);
 let up=0,dn=0,r=s[0];for(const v of s){if(v-r>=3){up+=v-r;r=v}else if(r-v>=3){dn+=r-v;r=v}}
 return{d,ds,s,up,dn}}
 async function ors(pts,opt={},full=true){const o={...opt};if(full&&$('steps').checked)o.avoid_features=['steps'];
-let r=null,d={};
+let r=null,d={},ex='';
 try{r=await fetch(`https://api.openrouteservice.org/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
-body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null}
+body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null;ex=e.message}
 if(!r||!r.ok){if(full&&(!r||![401,403,429].includes(r.status)))return ors(pts,opt,false);
-throw new Error(r?((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status):'connexion refusée par OpenRouteService (clé invalide ou quota dépassé ?)')}
+throw new Error(r?((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status):`impossible de joindre OpenRouteService (${ex||'réseau'}) — lance le Diagnostic dans Réglages`)}
 return d.features[0].geometry.coordinates}
 async function addEle(c){try{const n=Math.min(100,c.length),ds=stats(c).ds,ix=[...Array(n)].map((_,i)=>Math.round(i*(c.length-1)/(n-1)));
 const u=`https://api.open-meteo.com/v1/elevation?latitude=${ix.map(i=>c[i][1].toFixed(5)).join()}&longitude=${ix.map(i=>c[i][0].toFixed(5)).join()}`;
@@ -167,7 +169,7 @@ $('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textCont
 if(mode==='loop'||(mode==='ab'&&$('aim').checked)){if(!(T()>0&&T()<=100))return toast('Distance invalide (0 à 100 km)')}
 $('go').disabled=true;$('go').textContent='Calcul…';
 try{const c=await(mode==='loop'?loop():mode==='ab'?ab():ors(vias));show(await addEle(c))}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
-$('go').textContent='Générer';sync(true)};
+$('go').textContent='Générer';$('go').disabled=false;sync(true)};
 function gpx(){const s=stats(coords),f=coords[0],l=coords[coords.length-1];
 return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Parcours" xmlns="http://www.topografix.com/GPX/1/1">\n<wpt lat="${f[1]}" lon="${f[0]}"><name>Départ</name></wpt>\n<wpt lat="${l[1]}" lon="${l[0]}"><name>Arrivée</name></wpt>\n<trk><name>Parcours ${(s.d/1000).toFixed(1)} km</name><trkseg>\n`+
 coords.map((p,i)=>`<trkpt lat="${p[1]}" lon="${p[0]}">${p.length>2?`<ele>${s.s[i].toFixed(1)}</ele>`:''}</trkpt>`).join('\n')+`\n</trkseg></trk>\n</gpx>`}
@@ -176,7 +178,18 @@ if(share&&navigator.canShare&&navigator.canShare({files:[f]})){try{await navigat
 const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
 if(share)toast('Partage indisponible : fichier téléchargé, ouvre-le avec Zepp')}
 $('gpx').onclick=()=>out(false);$('share').onclick=()=>out(true);
+$('diag').onclick=async()=>{const k=$('key').value.trim(),o=[],P=s=>{o.push(s);$('dg').textContent=o.join('\n')};
+P(`Clé : ${k.length} caractères`+(/^[\x21-\x7e]+$/.test(k)?'':' (caractères invalides !)'));P(`Page : ${location.origin} · en ligne : ${navigator.onLine}`);
+try{const r=await fetch('https://api.openrouteservice.org/v2/directions/foot-walking?api_key='+encodeURIComponent(k)+'&start=5.7245,45.1885&end=5.7300,45.1900');P('GET ORS : HTTP '+r.status)}catch(e){P('GET ORS : échec ('+e.message+')')}
+try{const r=await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:k,'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})});P('POST ORS : HTTP '+r.status+' '+(await r.text()).slice(0,100))}catch(e){P('POST ORS : échec ('+e.message+')')}
+try{const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude=45.19&longitude=5.72');P('Altitude : HTTP '+r.status)}catch(e){P('Altitude : échec ('+e.message+')')}P('Terminé')};
 $('handle').onclick=()=>$('panel').classList.toggle('open');
+$('test').onclick=async()=>{const o=$('diag'),lines=['Version v3','Clé : '+$('key').value.trim().length+' caractères'],k=encodeURIComponent($('key').value.trim());o.textContent=lines.join('\n');
+const t=async(n,f)=>{try{lines.push(n+' : '+await f())}catch(e){lines.push(n+' : ÉCHEC ('+e.message+')')}o.textContent=lines.join('\n')};
+const res=async r=>r.status+(r.ok?' OK':' '+(await r.text()).slice(0,100));
+await t('Serveur ORS',async()=>(await fetch('https://api.openrouteservice.org/v2/health')).status);
+await t('Tracé test POST',async()=>res(await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
+await t('Tracé test GET',async()=>res(await fetch('https://api.openrouteservice.org/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
 [['key','ors_api_key'],['dist','p_dist'],['prof','p_prof']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;$(i).addEventListener('change',e=>LS(k,e.target.value.trim()||null))});
 setLayer(LS('layer')||'plan');applyMode();sync();$('set').open=!$('key').value;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
