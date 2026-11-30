@@ -133,7 +133,7 @@ let up=0,dn=0,r=s[0];for(const v of s){if(v-r>=3){up+=v-r;r=v}else if(r-v>=3){dn
 return{d,ds,s,up,dn}}
 async function ors(pts,opt={},full=true){const o={...opt};if(full&&$('steps').checked)o.avoid_features=['steps'];
 let r=null,d={},ex='';
-try{r=await fetch(`https://api.openrouteservice.org/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
+try{r=await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
 body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null;ex=e.message}
 if(!r||!r.ok){if(full&&(!r||![401,403,429].includes(r.status)))return ors(pts,opt,false);
 throw new Error(r?((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status):`impossible de joindre OpenRouteService (${ex||'réseau'}) — lance le Diagnostic dans Réglages`)}
@@ -180,16 +180,16 @@ if(share)toast('Partage indisponible : fichier téléchargé, ouvre-le avec Zepp
 $('gpx').onclick=()=>out(false);$('share').onclick=()=>out(true);
 $('diag').onclick=async()=>{const k=$('key').value.trim(),o=[],P=s=>{o.push(s);$('dg').textContent=o.join('\n')};
 P(`Clé : ${k.length} caractères`+(/^[\x21-\x7e]+$/.test(k)?'':' (caractères invalides !)'));P(`Page : ${location.origin} · en ligne : ${navigator.onLine}`);
-try{const r=await fetch('https://api.openrouteservice.org/v2/directions/foot-walking?api_key='+encodeURIComponent(k)+'&start=5.7245,45.1885&end=5.7300,45.1900');P('GET ORS : HTTP '+r.status)}catch(e){P('GET ORS : échec ('+e.message+')')}
-try{const r=await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:k,'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})});P('POST ORS : HTTP '+r.status+' '+(await r.text()).slice(0,100))}catch(e){P('POST ORS : échec ('+e.message+')')}
+try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+encodeURIComponent(k)+'&start=5.7245,45.1885&end=5.7300,45.1900');P('GET ORS : HTTP '+r.status)}catch(e){P('GET ORS : échec ('+e.message+')')}
+try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:k,'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})});P('POST ORS : HTTP '+r.status+' '+(await r.text()).slice(0,100))}catch(e){P('POST ORS : échec ('+e.message+')')}
 try{const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude=45.19&longitude=5.72');P('Altitude : HTTP '+r.status)}catch(e){P('Altitude : échec ('+e.message+')')}P('Terminé')};
 $('handle').onclick=()=>$('panel').classList.toggle('open');
 $('test').onclick=async()=>{const o=$('diag'),lines=['Version v3','Clé : '+$('key').value.trim().length+' caractères'],k=encodeURIComponent($('key').value.trim());o.textContent=lines.join('\n');
 const t=async(n,f)=>{try{lines.push(n+' : '+await f())}catch(e){lines.push(n+' : ÉCHEC ('+e.message+')')}o.textContent=lines.join('\n')};
 const res=async r=>r.status+(r.ok?' OK':' '+(await r.text()).slice(0,100));
-await t('Serveur ORS',async()=>(await fetch('https://api.openrouteservice.org/v2/health')).status);
-await t('Tracé test POST',async()=>res(await fetch('https://api.openrouteservice.org/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
-await t('Tracé test GET',async()=>res(await fetch('https://api.openrouteservice.org/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
+await t('Serveur ORS',async()=>(await fetch('https://api.heigit.org/openrouteservice/v2/health')).status);
+await t('Tracé test POST',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
+await t('Tracé test GET',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
 [['key','ors_api_key'],['dist','p_dist'],['prof','p_prof']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;$(i).addEventListener('change',e=>LS(k,e.target.value.trim()||null))});
 setLayer(LS('layer')||'plan');applyMode();sync();$('set').open=!$('key').value;
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
