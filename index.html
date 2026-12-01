@@ -14,69 +14,72 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--bg:#0c1210;--s:#16201c;--s2:#1f2c27;--ln:#2c3a35;--tx:#eef2ee;--dim:#8fa199;--ac:#ff7a45;--da:#f2b84b;--ok:#3ddc97}
+:root{--bg:#0c1210;--s2:#1f2c27;--ln:#2c3a35;--tx:#eef2ee;--dim:#a3b3ab;--ac:#ff7a45;--da:#f2b84b;--ok:#3ddc97;--gl:rgba(18,26,23,.94)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 Inter,-apple-system,Segoe UI,Roboto,sans-serif}
-#map{position:fixed;inset:0}
-#chips{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;z-index:500;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
-#chips button{background:rgba(12,18,16,.85);backdrop-filter:blur(8px);border:1px solid var(--ln);color:var(--tx);padding:7px 11px;border-radius:99px;font:600 12px Inter,sans-serif;cursor:pointer}
-#chips button.on{background:var(--ac);border-color:var(--ac);color:#1a0f08}
-#panel{position:fixed;z-index:600;left:16px;top:16px;bottom:16px;width:370px;background:rgba(18,26,23,.94);backdrop-filter:blur(14px);border:1px solid var(--ln);border-radius:18px;padding:16px;overflow:auto;display:flex;flex-direction:column;gap:12px;box-shadow:0 12px 40px #0009}
-#handle{display:none;justify-content:center;padding:2px 0 4px;cursor:pointer}#handle i{width:42px;height:4px;border-radius:9px;background:var(--ln)}
-.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.stats div{background:var(--s2);border-radius:12px;padding:10px 6px;text-align:center}
-.stats b{display:block;font:700 26px/1 'Barlow Condensed',Inter,sans-serif;color:var(--da);font-variant-numeric:tabular-nums}
-.stats small{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim)}
-.row{display:flex;gap:8px}.row>*{flex:1}
+#map{position:fixed;inset:0}.leaflet-top.leaflet-left{top:54px}
+.fl{position:fixed;z-index:600}
 button,input,select{font:inherit;color:var(--tx)}
-button{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:11px 10px;font-weight:600;cursor:pointer}
-button:hover:not(:disabled){border-color:var(--ac)}button:disabled{opacity:.35;cursor:not-allowed}
-button.pri{background:var(--ac);border-color:var(--ac);color:#1a0f08;font-weight:700;flex:1.4}
+.c{display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:var(--gl);border:1px solid var(--ln);padding:0;cursor:pointer;backdrop-filter:blur(8px)}
+.c.on{border-color:var(--ac);color:var(--ac)}.c:disabled{opacity:.35;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;background:var(--gl);border:1px solid var(--ln);border-radius:99px;padding:8px 14px;font:600 13px Inter,sans-serif;white-space:nowrap;backdrop-filter:blur(8px)}
+.chip b{color:var(--da);font-variant-numeric:tabular-nums}
+#stats{left:16px;top:max(16px,env(safe-area-inset-top));display:flex;gap:6px}
+#hint{left:16px;top:88px;max-width:62vw;margin:0;font-size:12px;color:var(--dim);background:var(--gl);border-radius:10px;padding:6px 10px}
+#hint:empty{display:none}
+#side{right:16px;top:max(16px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:10px}
+.pop{background:var(--gl);border:1px solid var(--ln);border-radius:18px;box-shadow:0 10px 30px #0009;backdrop-filter:blur(14px);visibility:hidden;opacity:0;transform:translateY(8px);transition:.2s}
+.pop.open{visibility:visible;opacity:1;transform:none}
+#chips{right:72px;top:72px;padding:8px;display:flex;flex-direction:column;gap:4px}
+#chips button{background:none;border:0;border-radius:10px;padding:10px 16px;text-align:left;font-weight:600;cursor:pointer}
+#chips button.on{background:var(--ac);color:#1a0f08}
+#set{left:16px;right:72px;max-width:380px;top:max(16px,env(safe-area-inset-top));padding:14px;overflow:auto;max-height:calc(100vh - 220px);display:flex;flex-direction:column;gap:12px}
+#bot{left:16px;right:16px;max-width:440px;margin:0 auto;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+.rowc{display:flex;gap:8px;align-items:center}
+.pill{background:var(--gl);border:1px solid var(--ln);border-radius:99px;padding:8px 8px 8px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 10px 30px #0009;backdrop-filter:blur(14px)}
+.stp{display:flex;align-items:center;gap:6px}.stp button{width:38px;height:38px;border-radius:50%;border:1px solid var(--ln);background:var(--s2);font-size:20px;line-height:1;padding:0;cursor:pointer}
+.stp input{width:52px;background:none;border:0;text-align:center;font:700 22px 'Barlow Condensed',Inter,sans-serif;padding:0}
+.stp span{color:var(--dim);margin-left:-4px}
+button{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px;font-weight:600;cursor:pointer}
+button.pri{background:var(--ac);border-color:var(--ac);color:#1a0f08;font-weight:700;border-radius:99px;padding:13px 26px}
+button:disabled{opacity:.4;cursor:not-allowed}
 input[type=text],select{width:100%;background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 input:focus,select:focus{outline:0;border-color:var(--ac)}
-canvas{width:100%;height:70px;display:block;background:var(--s2);border-radius:12px}
-.seg{display:flex;background:var(--s2);border-radius:12px;padding:3px;gap:3px}
-.seg button{flex:1;border:0;background:none;padding:9px 6px;color:var(--dim)}.seg button.on{background:var(--ac);color:#1a0f08}
+.seg{display:flex;background:var(--gl);border:1px solid var(--ln);border-radius:99px;padding:3px;gap:2px;backdrop-filter:blur(8px)}
+.seg button{border:0;background:none;color:var(--dim);padding:8px 12px;border-radius:99px;font-size:13px}.seg button.on{background:var(--ac);color:#1a0f08}
 label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:5px}
-.chk{display:flex;gap:8px;align-items:center;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);margin:0}
-#hint{margin:0;color:var(--dim);font-size:12px}
-details{border-top:1px solid var(--ln);padding-top:10px}summary{cursor:pointer;color:var(--dim);font-weight:600;margin-bottom:10px}
-details>*+*{margin-top:10px}.dg{white-space:pre-wrap;font-size:11px;color:var(--dim);background:var(--s2);padding:8px;border-radius:8px;margin:0}.note{font-size:11px;color:var(--dim)}.note a{color:var(--da)}
+label.chk,label.chip{display:flex;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);margin:0;gap:8px;align-items:center}
+canvas{width:100%;height:64px;display:block;background:var(--s2);border-radius:12px}
+.r2{display:flex;gap:8px}.r2>*{flex:1}
+.dg{white-space:pre-wrap;font-size:11px;color:var(--dim);background:var(--s2);padding:8px;border-radius:8px;margin:0}
+.note{font-size:11px;color:var(--dim);margin:0}.note a{color:var(--da)}
 .pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#0c1210;border:3px solid #fff;box-shadow:0 2px 8px #0008}
 .pin.s{background:var(--ok)}.pin.e{background:#ff5d5d}.pin.v{background:var(--da)}
 #toast{position:fixed;z-index:900;left:50%;top:18px;transform:translate(-50%,-90px);background:#000d;border:1px solid var(--ln);padding:10px 16px;border-radius:12px;transition:.25s;max-width:90vw;text-align:center}
 #toast.on{transform:translate(-50%,0)}
-@media(max-width:760px){
-#panel{left:0;right:0;bottom:0;top:auto;width:auto;max-height:84vh;border-radius:20px 20px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom));transform:translateY(calc(100% - 212px));transition:transform .3s}
-#panel.open{transform:none}#handle{display:flex}#chips{max-width:70vw}}
 </style>
 </head>
 <body>
-<div id="map"></div><div id="chips"></div><div id="toast"></div>
-<aside id="panel">
-<div id="handle"><i></i></div>
-<div class="stats"><div><b id="sD">–</b><small>km</small></div><div><b id="sU">–</b><small>D+ m</small></div><div><b id="sN">–</b><small>D− m</small></div><div><b id="sT">–</b><small>alt. max m</small></div></div>
-<div class="row"><button id="go" class="pri">Générer</button><button id="share">Partager</button><button id="gpx">GPX</button></div>
-<canvas id="pf"></canvas>
-<div class="seg" id="modes"><button data-k="loop" class="on">Boucle</button><button data-k="ab">A → B</button><button data-k="free">Libre</button></div>
-<div class="row"><input type="text" id="q" placeholder="Adresse de départ (Entrée)" style="flex:3"><button id="loc" style="flex:1">📍</button></div>
-<div class="seg" data-m="ab"><button id="tS" class="on">Placer départ</button><button id="tE">Placer arrivée</button></div>
-<p id="hint"></p>
-<div class="row" data-m="free"><button id="undo">↩ Dernier point</button></div>
-<div class="row">
-<div><label>Distance (km)</label><input type="text" inputmode="decimal" id="dist" value="8"></div>
-</div>
-<label class="chk"><input type="checkbox" id="aim"> Allonger le trajet pour viser cette distance</label>
-<div class="row"><button id="clr">Effacer le tracé et les points</button></div>
-<details id="set"><summary>Réglages · v3</summary>
+<div id="map"></div><div id="toast"></div>
+<div id="stats" class="fl"><div class="chip"><b id="sD">–</b> km</div><div class="chip"><b id="sU">–</b> D+</div><div class="chip"><b id="sN">–</b> D−</div></div>
+<p id="hint" class="fl"></p>
+<div id="side" class="fl"><button class="c" id="bSet" aria-label="Réglages"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg></button><button class="c" id="bLay" aria-label="Couches de carte"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5zM3 13l9 5 9-5"/></svg></button><button class="c" id="loc" aria-label="Ma position"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button><button class="c" id="undo" aria-label="Annuler le dernier point"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="c" id="share" aria-label="Partager le tracé"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 14v6h14v-6"/></svg></button></div>
+<div id="chips" class="pop fl"></div>
+<div id="set" class="pop fl">
+<div><label>Adresse de départ</label><input type="text" id="q" placeholder="Rechercher (Entrée)"></div>
 <div><label>Type de chemin</label><select id="prof"><option value="foot-walking">Route et chemins</option><option value="foot-hiking">Trail / sentiers</option></select></div>
 <label class="chk"><input type="checkbox" id="steps" checked> Éviter les escaliers</label>
+<div><label>Profil d’altitude</label><canvas id="pf"></canvas></div>
+<div class="r2"><button id="gpx">Télécharger GPX</button><button id="clr">Tout effacer</button></div>
 <div><label>Clé API OpenRouteService</label><input type="text" id="key" placeholder="Colle ta clé ici" autocomplete="off"></div>
-<button id="test">Tester la connexion</button><pre id="diag" class="note" style="white-space:pre-wrap;margin:0"></pre>
-<p class="note">Clé gratuite sur <a href="https://openrouteservice.org/dev/#/signup" target="_blank">openrouteservice.org</a>, gardée sur cet appareil. Dénivelé issu de modèles d'altitude : ordre de grandeur à ±10-15 %, ta montre mesurera le réel.</p>
+<p class="note">Clé gratuite sur <a href="https://openrouteservice.org/dev/#/signup" target="_blank">openrouteservice.org</a>, gardée sur cet appareil. Dénivelé issu de modèles d’altitude : ordre de grandeur à ±10-15 %, ta montre mesurera le réel.</p>
 <button id="diag">Diagnostic de connexion</button><pre class="dg" id="dg"></pre>
-</details>
-</aside>
+</div>
+<div id="bot" class="fl">
+<div class="rowc" data-m="ab"><div class="seg"><button id="tS" class="on">Placer départ</button><button id="tE">Placer arrivée</button></div></div>
+<div class="rowc"><div class="seg" id="modes"><button data-k="loop" class="on">Boucle</button><button data-k="ab">A → B</button><button data-k="free">Libre</button></div><label class="chip"><input type="checkbox" id="aim"> Allonger</label></div>
+<div class="pill"><div class="stp"><button id="dm" aria-label="Moins">−</button><input type="text" inputmode="decimal" id="dist" value="8" aria-label="Distance en km"><span>km</span><button id="dp" aria-label="Plus">+</button></div><button id="go" class="pri">Générer</button></div>
+</div>
 <script>
 const $=id=>document.getElementById(id);
 const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
@@ -84,7 +87,7 @@ const T=()=>parseFloat($('dist').value.replace(',','.'))||0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3800)}
 let mode='loop',target='start',start=null,end=null,vias=[],coords=null,markers=[],line=[],cur=null;
 const map=L.map('map',{zoomControl:false}).setView([45.1885,5.7245],13);
-L.control.zoom({position:'bottomright'}).addTo(map);
+map.attributionControl.setPosition('topleft');
 const ign=(l,f)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${f}&LAYER=${l}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const layers={
 plan:L.tileLayer(ign('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2','image/png'),{maxZoom:19,maxNativeZoom:18,attribution:'&copy; IGN'}),
@@ -94,7 +97,7 @@ osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,att
 const names={plan:'Plan IGN',sat:'Satellite',topo:'Relief',osm:'OSM'};
 let okT=0,badT=0;
 ['plan','sat'].forEach(k=>{layers[k].on('tileload',()=>okT++);layers[k].on('tileerror',()=>{if(++badT>5&&!okT){toast('IGN indisponible, carte OSM affichée');setLayer('osm')}})});
-function setLayer(k){if(cur)map.removeLayer(cur);cur=layers[k];cur.addTo(map);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.l===k));LS('layer',k)}
+function setLayer(k){if(cur)map.removeLayer(cur);cur=layers[k];cur.addTo(map);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.l===k));LS('layer',k);$('chips').classList.remove('open')}
 Object.keys(names).forEach(k=>{const b=document.createElement('button');b.textContent=names[k];b.dataset.l=k;b.onclick=()=>setLayer(k);$('chips').appendChild(b)});
 const icon=(c,t)=>L.divIcon({className:'',html:`<div class="pin ${c}">${t}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
 function drawMarkers(){markers.forEach(m=>map.removeLayer(m));markers=[];
@@ -106,7 +109,7 @@ if(mode==='free')vias.push(ll);
 else if(mode==='ab'&&target==='end'&&!forceStart){end=ll;target='start'}
 else{start=ll;if(mode==='ab'&&!end)target='end'}
 $('tS').classList.toggle('on',target==='start');$('tE').classList.toggle('on',target==='end');drawMarkers();sync()}
-map.on('click',e=>setPoint(e.latlng));
+map.on('click',e=>{if($('set').classList.contains('open')||$('chips').classList.contains('open')){$('set').classList.remove('open');$('chips').classList.remove('open');return}setPoint(e.latlng)});
 $('tS').onclick=()=>{target='start';$('tS').classList.add('on');$('tE').classList.remove('on')};
 $('tE').onclick=()=>{target='end';$('tE').classList.add('on');$('tS').classList.remove('on')};
 $('loc').onclick=()=>{if(!navigator.geolocation)return toast('Géolocalisation indisponible');
@@ -114,7 +117,7 @@ navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude
 $('q').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;
 try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(e.target.value))).json();
 if(!r[0])return toast('Adresse introuvable');const ll=L.latLng(+r[0].lat,+r[0].lon);if(mode==='free')vias=[];setPoint(ll,true);map.setView(ll,15)}catch(x){toast('Recherche impossible hors ligne')}});
-$('undo').onclick=()=>{vias.pop();drawMarkers();sync()};
+$('undo').onclick=()=>{if(mode==='free')vias.pop();else if(mode==='ab'&&end)end=null;else start=null;drawMarkers();sync()};
 $('clr').onclick=()=>{start=end=null;vias=[];target='start';$('tS').click();drawMarkers();sync()};
 $('modes').onclick=e=>{const k=e.target.dataset.k;if(!k)return;mode=k;applyMode();drawMarkers();sync()};
 let aimPrev=false;
@@ -122,7 +125,7 @@ function applyMode(){document.querySelectorAll('#modes button').forEach(b=>b.cla
 document.querySelectorAll('[data-m]').forEach(e=>e.hidden=!e.dataset.m.includes(mode));
 const a=$('aim');if(mode==='loop'){if(!a.disabled)aimPrev=a.checked;a.checked=true;a.disabled=true}else{a.disabled=false;a.checked=aimPrev}}
 $('aim').addEventListener('change',e=>{if(!e.target.disabled)aimPrev=e.target.checked});
-function clearRoute(){coords=null;line.forEach(l=>map.removeLayer(l));line=[];['sD','sU','sN','sT'].forEach(i=>$(i).textContent='–');const c=$('pf');c.getContext('2d').clearRect(0,0,c.width,c.height)}
+function clearRoute(){coords=null;line.forEach(l=>map.removeLayer(l));line=[];['sD','sU','sN'].forEach(i=>$(i).textContent='–');const c=$('pf');c.getContext('2d').clearRect(0,0,c.width,c.height)}
 function sync(keep){if(!keep)clearRoute();
 const ok=mode==='loop'?start:mode==='ab'?start&&end:vias.length>1;
 $('go').dataset.ok=ok?1:'';$('gpx').disabled=$('share').disabled=!coords;
@@ -168,9 +171,9 @@ line=[L.polyline(ll,{color:'#0c1210',weight:9,opacity:.55}).addTo(map),L.polylin
 map.fitBounds(line[1].getBounds(),{padding:[50,50]});
 const s=stats(c),hasE=c[0].length>2;
 $('sD').textContent=(s.d/1000).toFixed(2);$('sU').textContent=hasE?Math.round(s.up):'–';$('sN').textContent=hasE?Math.round(s.dn):'–';
-$('sT').textContent=hasE?Math.round(Math.max(...s.s)):'–';if(hasE)profile(s);else toast('Tracé généré, mais altitude indisponible');
-if(innerWidth<=760)$('panel').classList.remove('open')}
-$('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(!$('key').value.trim()){$('set').open=true;return toast('Ajoute ta clé OpenRouteService dans les réglages')}
+if(hasE)profile(s);else toast('Tracé généré, mais altitude indisponible');
+$('set').classList.remove('open');$('chips').classList.remove('open')}
+$('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(!$('key').value.trim()){$('set').classList.add('open');return toast('Ajoute ta clé OpenRouteService dans les réglages')}
 if(mode==='loop'||$('aim').checked){if(!(T()>0&&T()<=100))return toast('Distance invalide (0 à 100 km)')}
 $('go').disabled=true;$('go').textContent='Calcul…';
 try{const c=await(mode==='loop'?loop():ext(mode==='ab'?[start,end]:vias));show(await addEle(c))}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
@@ -189,7 +192,10 @@ P(`Clé : ${k.length} caractères`+(/^[\x21-\x7e]+$/.test(k)?'':' (caractères i
 try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+encodeURIComponent(k)+'&start=5.7245,45.1885&end=5.7300,45.1900');P('GET ORS : HTTP '+r.status)}catch(e){P('GET ORS : échec ('+e.message+')')}
 try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:k,'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})});P('POST ORS : HTTP '+r.status+' '+(await r.text()).slice(0,100))}catch(e){P('POST ORS : échec ('+e.message+')')}
 try{const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude=45.19&longitude=5.72');P('Altitude : HTTP '+r.status)}catch(e){P('Altitude : échec ('+e.message+')')}P('Terminé')};
-$('handle').onclick=()=>$('panel').classList.toggle('open');
+$('bSet').onclick=()=>{$('chips').classList.remove('open');$('set').classList.toggle('open')};
+$('bLay').onclick=()=>{$('set').classList.remove('open');$('chips').classList.toggle('open')};
+const step=d=>{$('dist').value=Math.max(.5,Math.round((T()+d)*2)/2).toFixed(1).replace('.',',');$('dist').dispatchEvent(new Event('change'))};
+$('dm').onclick=()=>step(-.5);$('dp').onclick=()=>step(.5);
 $('test').onclick=async()=>{const o=$('diag'),lines=['Version v3','Clé : '+$('key').value.trim().length+' caractères'],k=encodeURIComponent($('key').value.trim());o.textContent=lines.join('\n');
 const t=async(n,f)=>{try{lines.push(n+' : '+await f())}catch(e){lines.push(n+' : ÉCHEC ('+e.message+')')}o.textContent=lines.join('\n')};
 const res=async r=>r.status+(r.ok?' OK':' '+(await r.text()).slice(0,100));
@@ -197,7 +203,7 @@ await t('Serveur ORS',async()=>(await fetch('https://api.heigit.org/openrouteser
 await t('Tracé test POST',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
 await t('Tracé test GET',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
 [['key','ors_api_key'],['dist','p_dist'],['prof','p_prof']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;$(i).addEventListener('change',e=>LS(k,e.target.value.trim()||null))});
-setLayer(LS('layer')||'plan');applyMode();sync();$('set').open=!$('key').value;
+setLayer(LS('layer')||'plan');applyMode();sync();$('set').classList.toggle('open',!$('key').value);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
 </script>
 </body>
