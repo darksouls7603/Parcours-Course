@@ -5,16 +5,18 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Parcours</title>
 <link rel="manifest" href="manifest.json">
-<link rel="icon" href="icon-192.png">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
-<meta name="theme-color" content="#0c1210">
+<meta name="theme-color" content="#0a1d21">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;600&display=swap">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
-:root{--bg:#0c1210;--s2:#1f2c27;--ln:#2c3a35;--tx:#eef2ee;--dim:#a3b3ab;--ac:#ff7a45;--da:#f2b84b;--ok:#3ddc97;--gl:rgba(18,26,23,.94)}
+:root{--bg:#0a1d21;--s2:#14343c;--ln:#27494f;--tx:#f2f8f7;--dim:#a5c3c4;--ac:#FACC15;--tl:#0E7490;--gr:#16A34A;--da:#FACC15;--ok:#16A34A;--gl:rgba(10,29,33,.94)}
+.leaflet-container{background:var(--bg)}
 *{box-sizing:border-box}[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:14px/1.4 Inter,-apple-system,Segoe UI,Roboto,sans-serif}
 #map{position:fixed;inset:0}.leaflet-top.leaflet-left{top:54px}
@@ -32,7 +34,7 @@ button,input,select{font:inherit;color:var(--tx)}
 .pop.open{visibility:visible;opacity:1;transform:none}
 #chips{right:72px;top:72px;padding:8px;display:flex;flex-direction:column;gap:4px}
 #chips button{background:none;border:0;border-radius:10px;padding:10px 16px;text-align:left;font-weight:600;cursor:pointer}
-#chips button.on{background:var(--ac);color:#1a0f08}
+#chips button.on{background:var(--tl);color:#fff}
 #set{left:16px;right:72px;max-width:380px;top:max(16px,env(safe-area-inset-top));padding:14px;overflow:auto;max-height:calc(100vh - 220px);display:flex;flex-direction:column;gap:12px}
 #bot{left:16px;right:16px;max-width:440px;margin:0 auto;bottom:max(16px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
 .rowc{display:flex;gap:8px;align-items:center}
@@ -41,20 +43,20 @@ button,input,select{font:inherit;color:var(--tx)}
 .stp input{width:52px;background:none;border:0;text-align:center;font:700 22px 'Barlow Condensed',Inter,sans-serif;padding:0}
 .stp span{color:var(--dim);margin-left:-4px}
 button{background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px;font-weight:600;cursor:pointer}
-button.pri{background:var(--ac);border-color:var(--ac);color:#1a0f08;font-weight:700;border-radius:99px;padding:13px 26px}
+button.pri{background:var(--ac);border-color:var(--ac);color:#0a1d21;font-weight:700;border-radius:99px;padding:13px 26px}
 button:disabled{opacity:.4;cursor:not-allowed}
 input[type=text],select{width:100%;background:var(--s2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px}
 input:focus,select:focus{outline:0;border-color:var(--ac)}
 .seg{display:flex;background:var(--gl);border:1px solid var(--ln);border-radius:99px;padding:3px;gap:2px;backdrop-filter:blur(8px)}
-.seg button{border:0;background:none;color:var(--dim);padding:8px 12px;border-radius:99px;font-size:13px}.seg button.on{background:var(--ac);color:#1a0f08}
+.seg button{border:0;background:none;color:var(--dim);padding:8px 12px;border-radius:99px;font-size:13px}.seg button.on{background:var(--tl);color:#fff}
 label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--dim);margin-bottom:5px}
 label.chk,label.chip{display:flex;text-transform:none;letter-spacing:0;font-size:13px;color:var(--tx);margin:0;gap:8px;align-items:center}
 canvas{width:100%;height:64px;display:block;background:var(--s2);border-radius:12px}
 .r2{display:flex;gap:8px}.r2>*{flex:1}
 .dg{white-space:pre-wrap;font-size:11px;color:var(--dim);background:var(--s2);padding:8px;border-radius:8px;margin:0}
 .note{font-size:11px;color:var(--dim);margin:0}.note a{color:var(--da)}
-.pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#0c1210;border:3px solid #fff;box-shadow:0 2px 8px #0008}
-.pin.s{background:var(--ok)}.pin.e{background:#ff5d5d}.pin.v{background:var(--da)}
+.pin{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 12px Inter,sans-serif;color:#0E7490;background:#fff;border:3px solid #0E7490;box-shadow:0 2px 8px #0008}
+.pin.e{background:#FACC15;border-color:#fff;color:#0a1d21}.pin.v{background:#0E7490;border-color:#fff;color:#fff}
 #toast{position:fixed;z-index:900;left:50%;top:18px;transform:translate(-50%,-90px);background:#000d;border:1px solid var(--ln);padding:10px 16px;border-radius:12px;transition:.25s;max-width:90vw;text-align:center}
 #toast.on{transform:translate(-50%,0)}
 </style>
@@ -172,11 +174,11 @@ return best}
 function profile(s){const cv=$('pf'),x=cv.getContext('2d'),w=cv.width=cv.clientWidth*2,h=cv.height=cv.clientHeight*2;
 const mn=Math.min(...s.s),mx=Math.max(...s.s),r=Math.max(mx-mn,10);x.beginPath();
 s.s.forEach((v,i)=>{const px=s.ds[i]/s.d*w,py=h-8-(v-mn)/r*(h-34);i?x.lineTo(px,py):x.moveTo(px,py)});
-x.strokeStyle='#f2b84b';x.lineWidth=3;x.stroke();x.lineTo(w,h);x.lineTo(0,h);x.closePath();
-const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(242,184,75,.4)');g.addColorStop(1,'rgba(242,184,75,0)');x.fillStyle=g;x.fill();
-x.fillStyle='#8fa199';x.font='22px Inter,sans-serif';x.fillText(Math.round(mx)+' m',8,22);x.fillText(Math.round(mn)+' m',8,h-12)}
+x.strokeStyle='#FACC15';x.lineWidth=3;x.stroke();x.lineTo(w,h);x.lineTo(0,h);x.closePath();
+const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(250,204,21,.4)');g.addColorStop(1,'rgba(250,204,21,0)');x.fillStyle=g;x.fill();
+x.fillStyle='#a5c3c4';x.font='22px Inter,sans-serif';x.fillText(Math.round(mx)+' m',8,22);x.fillText(Math.round(mn)+' m',8,h-12)}
 function show(c){coords=c;line.forEach(l=>map.removeLayer(l));const ll=c.map(p=>[p[1],p[0]]);
-line=[L.polyline(ll,{color:'#0c1210',weight:9,opacity:.55}).addTo(map),L.polyline(ll,{color:'#ff7a45',weight:5}).addTo(map)];
+line=[L.polyline(ll,{color:'#063540',weight:10,opacity:.85}).addTo(map),L.polyline(ll,{color:'#ffffff',weight:5}).addTo(map)];
 map.fitBounds(line[1].getBounds(),{padding:[50,50]});
 const s=stats(c),hasE=c[0].length>2;
 $('sD').textContent=(s.d/1000).toFixed(2);$('sU').textContent=hasE?Math.round(s.up):'–';$('sN').textContent=hasE?Math.round(s.dn):'–';
