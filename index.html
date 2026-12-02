@@ -6,7 +6,7 @@
 <title>Parcours</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
 <meta name="theme-color" content="#0c1210">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -87,7 +87,12 @@ const LS=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);v===null?lo
 const T=()=>parseFloat($('dist').value.replace(',','.'))||0;
 function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3800)}
 let deg=false,mode='loop',target='start',start=null,end=null,vias=[],coords=null,markers=[],line=[],cur=null;
-const map=L.map('map',{zoomControl:false}).setView([45.1885,5.7245],13);
+const J=k=>{try{return JSON.parse(LS(k)||'null')}catch(e){return null}};
+const lp=J('lastpos'),lv=J('lastview');let touched=false;
+const map=L.map('map',{zoomControl:false}).setView(lp?[lp.lat,lp.lng]:lv?[lv.lat,lv.lng]:[46.6,2.5],lp?15:lv?lv.z:6);
+['pointerdown','wheel'].forEach(ev=>$('map').addEventListener(ev,()=>touched=true,{passive:true}));
+map.on('moveend',()=>{const c=map.getCenter();LS('lastview',JSON.stringify({lat:c.lat,lng:c.lng,z:map.getZoom()}))});
+if(navigator.geolocation)navigator.geolocation.getCurrentPosition(p=>{const ll={lat:p.coords.latitude,lng:p.coords.longitude};LS('lastpos',JSON.stringify(ll));if(!touched&&!start&&!vias.length)map.setView([ll.lat,ll.lng],15)},()=>{},{maximumAge:600000,timeout:8000});
 map.attributionControl.setPosition('topleft');
 const ign=(l,f)=>`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${f}&LAYER=${l}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
 const layers={
@@ -96,9 +101,11 @@ sat:L.tileLayer(ign('ORTHOIMAGERY.ORTHOPHOTOS','image/jpeg'),{maxZoom:19,maxNati
 topo:L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',{maxZoom:17,attribution:'&copy; OpenTopoMap, OSM'}),
 osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'&copy; OpenStreetMap'})};
 const names={plan:'Plan IGN',sat:'Satellite',topo:'Relief',osm:'OSM'};
-let okT=0,badT=0;
-['plan','sat'].forEach(k=>{layers[k].on('tileload',()=>okT++);layers[k].on('tileerror',()=>{if(++badT>5&&!okT){toast('IGN indisponible, carte OSM affichée');setLayer('osm')}})});
-function setLayer(k){if(cur)map.removeLayer(cur);cur=layers[k];cur.addTo(map);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.l===k));LS('layer',k);$('chips').classList.remove('open')}
+let okT=0,badT=0,curK='';
+function fb(){if(curK==='osm')return;toast('Carte indisponible, passage sur OSM');setLayer('osm')}
+Object.keys(layers).forEach(k=>{layers[k].on('tileload',()=>okT++);layers[k].on('tileerror',()=>{if(k!=='osm'&&++badT>5&&!okT)fb()})});
+setTimeout(()=>{if(!okT)fb()},7000);
+function setLayer(k){if(cur)map.removeLayer(cur);cur=layers[k];curK=k;cur.addTo(map);document.querySelectorAll('#chips button').forEach(b=>b.classList.toggle('on',b.dataset.l===k));LS('layer3',k);$('chips').classList.remove('open')}
 Object.keys(names).forEach(k=>{const b=document.createElement('button');b.textContent=names[k];b.dataset.l=k;b.onclick=()=>setLayer(k);$('chips').appendChild(b)});
 const icon=(c,t)=>L.divIcon({className:'',html:`<div class="pin ${c}">${t}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
 function drawMarkers(){markers.forEach(m=>map.removeLayer(m));markers=[];
@@ -114,7 +121,7 @@ map.on('click',e=>{if($('set').classList.contains('open')||$('chips').classList.
 $('tS').onclick=()=>{target='start';$('tS').classList.add('on');$('tE').classList.remove('on')};
 $('tE').onclick=()=>{target='end';$('tE').classList.add('on');$('tS').classList.remove('on')};
 $('loc').onclick=()=>{if(!navigator.geolocation)return toast('Géolocalisation indisponible');
-navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);if(mode==='free')vias=[];setPoint(ll,true);map.setView(ll,15)},()=>toast('Position refusée ou indisponible'))};
+navigator.geolocation.getCurrentPosition(p=>{const ll=L.latLng(p.coords.latitude,p.coords.longitude);LS('lastpos',JSON.stringify({lat:ll.lat,lng:ll.lng}));if(mode==='free')vias=[];setPoint(ll,true);map.setView(ll,15)},()=>toast('Position refusée ou indisponible'))};
 $('q').addEventListener('keydown',async e=>{if(e.key!=='Enter')return;
 try{const r=await(await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&q='+encodeURIComponent(e.target.value))).json();
 if(!r[0])return toast('Adresse introuvable');const ll=L.latLng(+r[0].lat,+r[0].lon);if(mode==='free')vias=[];setPoint(ll,true);map.setView(ll,15)}catch(x){toast('Recherche impossible hors ligne')}});
@@ -177,7 +184,7 @@ if(hasE)profile(s);else toast('Tracé généré, mais altitude indisponible');
 $('set').classList.remove('open');$('chips').classList.remove('open')}
 $('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(!$('key').value.trim()){$('set').classList.add('open');return toast('Ajoute ta clé OpenRouteService dans les réglages')}
 if(mode==='loop'||$('aim').checked){if(!(T()>0&&T()<=100))return toast('Distance invalide (0 à 100 km)')}
-$('go').disabled=true;deg=false;$('go').textContent='Calcul…';
+LS('ors_api_key',$('key').value.trim());$('go').disabled=true;deg=false;$('go').textContent='Calcul…';
 try{const c=await(mode==='loop'?loop():ext(mode==='ab'?[start,end]:vias));show(await addEle(c));if(deg)toast('Préférences nature refusées par le serveur : tracé standard généré')}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
 $('go').textContent='Générer';$('go').disabled=false;sync(true)};
 function gpx(){const s=stats(coords),f=coords[0],l=coords[coords.length-1];
@@ -204,8 +211,8 @@ const res=async r=>r.status+(r.ok?' OK':' '+(await r.text()).slice(0,100));
 await t('Serveur ORS',async()=>(await fetch('https://api.heigit.org/openrouteservice/v2/health')).status);
 await t('Tracé test POST',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
 await t('Tracé test GET',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
-[['key','ors_api_key'],['dist','p_dist'],['prof','p_prof'],['nat','p_nat']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;$(i).addEventListener('change',e=>LS(k,e.target.value.trim()||null))});
-setLayer(LS('layer')||'plan');applyMode();sync();$('set').classList.toggle('open',!$('key').value);
+[['key','ors_api_key'],['dist','p_dist'],['prof','p_prof'],['nat','p_nat']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;['input','change'].forEach(ev=>$(i).addEventListener(ev,e=>LS(k,e.target.value.trim()||null)))});
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();setLayer(LS('layer3')||'sat');applyMode();sync();$('set').classList.toggle('open',!$('key').value);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
 </script>
 </body>
