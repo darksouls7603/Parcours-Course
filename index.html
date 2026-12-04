@@ -148,28 +148,36 @@ const e=c.map(p=>p[2]||0),s=e.map((_,i)=>{let a=0,n=0;for(let j=Math.max(0,i-3);
 let up=0,dn=0,r=s[0];for(const v of s){if(v-r>=3){up+=v-r;r=v}else if(r-v>=3){dn+=r-v;r=v}}
 return{d,ds,s,up,dn}}
 async function ors(pts,opt={},full=true){const o={...opt};if(full&&$('steps').checked)o.avoid_features=['steps'];
-const gq=parseFloat($('nat').value)||0;if(full&&gq>0)o.profile_params={weightings:{green:{factor:gq},quiet:{factor:gq}}};
+const gq=parseFloat($('nat').value)||0;if(full&&gq>0&&mode!=='free')o.profile_params={weightings:{green:{factor:gq},quiet:{factor:gq}}};
 let r=null,d={},ex='';
 try{r=await fetch(`https://api.heigit.org/openrouteservice/v2/directions/${$('prof').value}/geojson`,{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},
-body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null;ex=e.message}
+body:JSON.stringify({coordinates:pts.map(p=>[p.lng,p.lat]),instructions:false,...(full&&mode==='free'?{preference:'shortest'}:{}),options:o})});d=await r.json().catch(()=>({}))}catch(e){r=null;ex=e.message}
 if(!r||!r.ok){if(full&&(!r||![401,403,429].includes(r.status))){deg=true;return ors(pts,opt,false)}
 throw new Error(r?((typeof d.error==='string'?d.error:d.error&&d.error.message)||'erreur '+r.status):`impossible de joindre OpenRouteService (${ex||'réseau'}) — lance le Diagnostic dans Réglages`)}
-return d.features[0].geometry.coordinates}
+const co=d.features[0].geometry.coordinates;co.seg=(d.features[0].properties||{}).segments;return co}
 async function addEle(c){try{const n=Math.min(100,c.length),ds=stats(c).ds,ix=[...Array(n)].map((_,i)=>Math.round(i*(c.length-1)/(n-1)));
 const u=`https://api.open-meteo.com/v1/elevation?latitude=${ix.map(i=>c[i][1].toFixed(5)).join()}&longitude=${ix.map(i=>c[i][0].toFixed(5)).join()}`;
 const e=(await(await fetch(u)).json()).elevation;if(!e||e.length!==n)return c;
 return c.map((p,i)=>{let k=0;while(k<n-2&&ix[k+1]<i)k++;const a=ix[k],b=ix[k+1],t=ds[b]>ds[a]?(ds[i]-ds[a])/(ds[b]-ds[a]):0;return[p[0],p[1],e[k]+(e[k+1]-e[k])*t]})}catch(x){return c}}
-async function loop(){const t=T()*1000,seed=Math.floor(Math.random()*1e5);let L0=t,best=null;
-for(let i=0;i<3;i++){const c=await ors([start],{round_trip:{length:Math.round(L0),points:3,seed}}),d=stats(c).d,e=Math.abs(d-t);
-if(!best||e<best.e)best={c,e};if(e<t*.03)break;L0*=t/d}return best.c}
+async function loop(){const t=T()*1000,seed=Math.floor(Math.random()*1e5),P=s=>{$('go').textContent=s};let best=null;
+const keep=c=>{const d=stats(c).d,e=Math.abs(d-t);if(!best||e<best.e)best={c,e};return d};
+let L0=t;
+for(let i=0;i<2;i++){P(`Calcul ${i+1}/2…`);const d=keep(await ors([start],{round_trip:{length:Math.round(L0),points:3,seed}}));if(best.e<t*.015)return best.c;L0*=t/d}
+const c0=best.c,ds=stats(c0).ds,D=ds[ds.length-1];
+const at=f=>{const i=Math.max(1,ds.findIndex(x=>x>=D*f));return L.latLng(c0[i][1],c0[i][0])};
+const A=at(1/3),B=at(2/3);let k=t/D;
+for(let i=0;i<4&&best.e>t*.005;i++){P(`Affinage ${i+1}/4…`);
+try{const V=p=>L.latLng(start.lat+(p.lat-start.lat)*k,start.lng+(p.lng-start.lng)*k);
+const d=keep(await ors([start,V(A),V(B),start]));k*=t/d}catch(e){break}}
+return best.c}
 async function ext(pts){const c=await ors(pts);if(!$('aim').checked)return c;
-const t=T()*1000,d=stats(c).d;if(d>=t*.95)return c;
+const t=T()*1000,d=stats(c).d;if(d>=t*.985)return c;
 let i=0,ch=0;for(let j=0;j<pts.length-1;j++){const x=pts[j].distanceTo(pts[j+1]);if(x>=ch){ch=x;i=j}}
 const A=pts[i],B=pts[i+1],m=L.latLng((A.lat+B.lat)/2,(A.lng+B.lng)/2),k=Math.cos(m.lat*Math.PI/180),sd=Math.random()<.5?1:-1;
 let vx=-(B.lng-A.lng)*k*sd,vy=(B.lat-A.lat)*sd;const n=Math.hypot(vx,vy)||1;vx/=n;vy/=n;
 let h=Math.sqrt(Math.max(0,((ch*1.3+t-d)/1.35/2)**2-(ch/2)**2)),best=c,be=Math.abs(d-t);
-for(let q=0;q<3&&h>0;q++){const dl=h/111320,V=L.latLng(m.lat+vx*dl,m.lng+vy*dl/k),c2=await ors([...pts.slice(0,i+1),V,...pts.slice(i+1)]),d2=stats(c2).d;
-if(Math.abs(d2-t)<be){best=c2;be=Math.abs(d2-t)}if(be<t*.04)break;h*=Math.pow(t/d2,1.2)}
+for(let q=0;q<5&&h>0;q++){const dl=h/111320,V=L.latLng(m.lat+vx*dl,m.lng+vy*dl/k),c2=await ors([...pts.slice(0,i+1),V,...pts.slice(i+1)]),d2=stats(c2).d;
+if(Math.abs(d2-t)<be){best=c2;be=Math.abs(d2-t)}if(be<t*.01)break;h*=Math.pow(t/d2,1.2)}
 return best}
 function profile(s){const cv=$('pf'),x=cv.getContext('2d'),w=cv.width=cv.clientWidth*2,h=cv.height=cv.clientHeight*2;
 const mn=Math.min(...s.s),mx=Math.max(...s.s),r=Math.max(mx-mn,10);x.beginPath();
@@ -177,6 +185,14 @@ s.s.forEach((v,i)=>{const px=s.ds[i]/s.d*w,py=h-8-(v-mn)/r*(h-34);i?x.lineTo(px,
 x.strokeStyle='#FACC15';x.lineWidth=3;x.stroke();x.lineTo(w,h);x.lineTo(0,h);x.closePath();
 const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'rgba(250,204,21,.4)');g.addColorStop(1,'rgba(250,204,21,0)');x.fillStyle=g;x.fill();
 x.fillStyle='#a5c3c4';x.font='22px Inter,sans-serif';x.fillText(Math.round(mx)+' m',8,22);x.fillText(Math.round(mn)+' m',8,h-12)}
+function dedupe(c,pts){let removed=0;
+const wi=()=>{let p=0;return pts.map(q=>{let b=p,bd=1e18;const k=Math.cos(q.lat*Math.PI/180);for(let i=p;i<c.length;i++){const d=(c[i][1]-q.lat)**2+((c[i][0]-q.lng)*k)**2;if(d<bd){bd=d;b=i}}p=b;return b})};
+for(let pass=0;pass<30;pass++){const W=wi(),ds=stats(c).ds;let hit=null;
+scan:for(let j=2;j<c.length;j++)for(let i=0;i<j;i++){if(ds[j]-ds[i]<60)break;
+if(Math.abs(c[i][1]-c[j][1])>1e-4||Math.abs(c[i][0]-c[j][0])>1.5e-4||hav(c[i],c[j])>10)continue;
+if(W.some(w=>w>i&&w<=j))continue;hit=[i,j];break scan}
+if(!hit)break;removed+=ds[hit[1]]-ds[hit[0]];c=c.slice(0,hit[0]+1).concat(c.slice(hit[1]+1))}
+return{c,removed}}
 function show(c){coords=c;line.forEach(l=>map.removeLayer(l));const ll=c.map(p=>[p[1],p[0]]);
 line=[L.polyline(ll,{color:'#063540',weight:10,opacity:.85}).addTo(map),L.polyline(ll,{color:'#ffffff',weight:5}).addTo(map)];
 map.fitBounds(line[1].getBounds(),{padding:[50,50]});
@@ -184,10 +200,12 @@ const s=stats(c),hasE=c[0].length>2;
 $('sD').textContent=(s.d/1000).toFixed(2);$('sU').textContent=hasE?Math.round(s.up):'–';$('sN').textContent=hasE?Math.round(s.dn):'–';
 if(hasE)profile(s);else toast('Tracé généré, mais altitude indisponible');
 $('set').classList.remove('open');$('chips').classList.remove('open')}
-$('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(!$('key').value.trim()){$('set').classList.add('open');return toast('Ajoute ta clé OpenRouteService dans les réglages')}
+$('go').onclick=async()=>{if(!$('go').dataset.ok)return toast($('hint').textContent);if(mode==='free'&&vias.length>50)return toast('Maximum 50 points en mode Libre');if(!$('key').value.trim()){$('set').classList.add('open');return toast('Ajoute ta clé OpenRouteService dans les réglages')}
 if(mode==='loop'||$('aim').checked){if(!(T()>0&&T()<=100))return toast('Distance invalide (0 à 100 km)')}
-LS('ors_api_key',$('key').value.trim());$('go').disabled=true;deg=false;$('go').textContent='Calcul…';
-try{const c=await(mode==='loop'?loop():ext(mode==='ab'?[start,end]:vias));show(await addEle(c));if(deg)toast('Préférences nature refusées par le serveur : tracé standard généré')}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
+saveKey($('key').value.trim());$('go').disabled=true;deg=false;$('go').textContent='Calcul…';
+try{let c=await(mode==='loop'?loop():ext(mode==='ab'?[start,end]:vias));if(mode==='free'&&c.seg&&c.seg.length===vias.length-1){const bad=c.seg.map((s,i)=>[i+1,s.distance,vias[i].distanceTo(vias[i+1])]).filter(x=>x[1]>2.5*x[2]+400).map(x=>x[0]);if(bad.length)setTimeout(()=>toast('Détour inhabituel entre les points '+bad.join(', ')+' : ajoute un point intermédiaire'),700)}
+if(mode==='free'&&!$('aim').checked){const r=dedupe(c,vias);if(r.removed>0){c=r.c;toast('Aller-retour inutile supprimé ('+Math.round(r.removed)+' m)')}}
+show(await addEle(c));if(deg)toast('Préférences nature refusées par le serveur : tracé standard généré')}catch(e){toast('Échec : '+e.message+' — change de point ou de distance')}
 $('go').textContent='Générer';$('go').disabled=false;sync(true)};
 function gpx(){const s=stats(coords),f=coords[0],l=coords[coords.length-1];
 return`<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="Parcours" xmlns="http://www.topografix.com/GPX/1/1">\n<wpt lat="${f[1]}" lon="${f[0]}"><name>Départ</name></wpt>\n<wpt lat="${l[1]}" lon="${l[0]}"><name>Arrivée</name></wpt>\n<trk><name>Parcours ${(s.d/1000).toFixed(1)} km</name><trkseg>\n`+
@@ -199,7 +217,7 @@ const d=new File([g],nm,{type:'application/gpx+xml'}),a=document.createElement('
 if(share)toast('Partage indisponible sur cet appareil : fichier GPX téléchargé')}
 $('gpx').onclick=()=>out(false);$('share').onclick=()=>out(true);
 $('diag').onclick=async()=>{const k=$('key').value.trim(),o=[],P=s=>{o.push(s);$('dg').textContent=o.join('\n')};
-P(`Clé : ${k.length} caractères`+(/^[\x21-\x7e]+$/.test(k)?'':' (caractères invalides !)'));P(`Page : ${location.origin} · en ligne : ${navigator.onLine}`);
+P(`Clé : ${k.length} caractères`+(/^[\x21-\x7e]+$/.test(k)?'':' (caractères invalides !)'));P(`Page : ${location.origin} · en ligne : ${navigator.onLine}`);P(`Clé mémorisée : localStorage ${LS('ors_api_key')?'oui':'non'}, cookie ${ck()?'oui':'non'}`);
 try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+encodeURIComponent(k)+'&start=5.7245,45.1885&end=5.7300,45.1900');P('GET ORS : HTTP '+r.status)}catch(e){P('GET ORS : échec ('+e.message+')')}
 try{const r=await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:k,'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})});P('POST ORS : HTTP '+r.status+' '+(await r.text()).slice(0,100))}catch(e){P('POST ORS : échec ('+e.message+')')}
 try{const r=await fetch('https://api.open-meteo.com/v1/elevation?latitude=45.19&longitude=5.72');P('Altitude : HTTP '+r.status)}catch(e){P('Altitude : échec ('+e.message+')')}P('Terminé')};
@@ -214,6 +232,15 @@ await t('Serveur ORS',async()=>(await fetch('https://api.heigit.org/openrouteser
 await t('Tracé test POST',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking/geojson',{method:'POST',headers:{Authorization:$('key').value.trim(),'Content-Type':'application/json'},body:JSON.stringify({coordinates:[[5.7245,45.1885],[5.73,45.19]]})})));
 await t('Tracé test GET',async()=>res(await fetch('https://api.heigit.org/openrouteservice/v2/directions/foot-walking?api_key='+k+'&start=5.7245,45.1885&end=5.73,45.19')))};
 [['key','ors_api_key'],['dist','p_dist'],['prof','p_prof'],['nat','p_nat']].forEach(([i,k])=>{const v=LS(k);if(v)$(i).value=v;['input','change'].forEach(ev=>$(i).addEventListener(ev,e=>LS(k,e.target.value.trim()||null)))});
+const idb=()=>new Promise((ok,ko)=>{const r=indexedDB.open('parcours',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>ko()});
+const idbGet=async()=>{try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('kv').objectStore('kv').get('ors');q.onsuccess=()=>ok(q.result||'');q.onerror=()=>ok('')})}catch(e){return ''}};
+const ck=()=>{const m=document.cookie.match(/(?:^|; )ors_key=([^;]*)/);return m?decodeURIComponent(m[1]):''};
+function saveKey(v){LS('ors_api_key',v||null);try{document.cookie='ors_key='+encodeURIComponent(v||'')+';max-age='+(v?31536000:0)+';path=/;SameSite=Lax;Secure'}catch(e){}
+idb().then(db=>db.transaction('kv','readwrite').objectStore('kv').put(v||'','ors')).catch(()=>{})}
+['input','change','blur'].forEach(ev=>$('key').addEventListener(ev,()=>saveKey($('key').value.trim())));
+$('key').addEventListener('change',()=>{if($('key').value.trim())toast('Clé enregistrée sur cet appareil')});
+addEventListener('pagehide',()=>saveKey($('key').value.trim()));
+(async()=>{if($('key').value)return;const v=LS('ors_api_key')||ck()||await idbGet();if(v){$('key').value=v;saveKey(v);$('set').classList.remove('open')}})();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();setLayer(LS('layer3')||'sat');applyMode();sync();$('set').classList.toggle('open',!$('key').value);
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('service-worker.js').catch(()=>{}));
 </script>
